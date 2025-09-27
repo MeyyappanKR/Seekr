@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seekr — MVP v3.3 (Search UI Pro)</title>
+  <style>
+    :root{--bg:#0b1020;--bg2:#0e1733;--panel:#121931;--muted:#1b2444;--line:#1e2a52;--text:#e8ecff;--sub:#b7c2ff;--accent:#7aa2ff;--good:#39d98a;--warn:#ffd166;--bad:#ff6b6b;--chip:#26335f}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#091022,#0b1329 40%,#0d1633);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    h1{font-size:1.25rem;margin:0}
+    h2{font-size:1.05rem;margin:0 0 8px;color:var(--sub)}
+    .wrap{max-width:1280px;margin:20px auto;padding:0 16px}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:16px}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{background:var(--muted);border:1px solid #26335a;color:var(--text);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .btn.primary{background:linear-gradient(180deg,#5678ff,#4670ff);border-color:#3253c9}
+    .btn.ghost{background:transparent;border-color:#2d3a6a}
+    input,textarea,select{width:100%;background:#0f1730;color:var(--text);border:1px solid #22305f;border-radius:10px;padding:9px 12px}
+    textarea{min-height:120px;resize:vertical}
+    label{display:block;margin:.35rem 0 .35rem;color:var(--sub)}
+    .hint{font-size:12px;color:#9fb0ff}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}
+    .chip{padding:4px 8px;border-radius:999px;background:var(--chip);border:1px solid #314170;color:#d9e1ff;font-size:12px;cursor:pointer}
+    .chip:hover{filter:brightness(1.1)}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2f417a;background:#17214a;color:#cfe0ff;font-size:11px}
+    .kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}
+    .kpi > div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px}
+    .table{width:100%;border-collapse:collapse}
+    .table th,.table td{border-bottom:1px solid #233060;padding:8px 6px;text-align:left}
+    .score{font-weight:700;color:var(--good)}
+    .meter{height:8px;border:1px solid #2e3a6c;background:#0d1430;border-radius:999px;overflow:hidden}
+    .meter > b{display:block;height:100%;background:linear-gradient(90deg,#39d98a,#7aa2ff)}
+    details{border:1px solid #22305f;border-radius:12px;padding:10px 12px;background:#0e1733}
+    summary{cursor:pointer;color:#c7d2ff}
+    .badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2f417a;background:#17214a;color:#cfe0ff;font-size:11px}
+    .divider{height:1px;background:#22305f;margin:10px 0}
+    mark{background:#3a2a73;color:#fff;padding:0 2px;border-radius:3px}
+    .mini{font-size:11px;color:#9fb0ff}
+    .sideNote{font-size:11px;color:#9fb0ff;margin-top:6px}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div>
+      <h1>Seekr — Talent Intelligence Network</h1>
+      <div class="mini">MVP v3.3 · Focus: Search UX & precision controls</div>
+    </div>
+    <div class="mini">Active dataset: <span id="active" class="badge">none</span></div>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT SIDEBAR: Data + Filters -->
+    <section class="panel">
+      <h2>Data</h2>
+      <label>Google Sheets (published as CSV) URL</label>
+      <input id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/.../pub?output=csv" />
+      <div class="row" style="margin:.4rem 0 .6rem">
+        <button class="btn" onclick="loadFromSheet()">Load from URL</button>
+        <input type="file" id="csvFile" accept=".csv" />
+        <button class="btn" onclick="loadFromFile()">Upload CSV</button>
+        <button class="btn" onclick="useSample()">Use Sample</button>
+      </div>
+      <details>
+        <summary>CSV Preview</summary>
+        <textarea id="csv" class="mono" placeholder="Paste CSV here and click Build"></textarea>
+        <div class="row" style="margin-top:6px">
+          <button class="btn primary" onclick="buildFromPreview()">Build Graph</button>
+          <button class="btn" onclick="clearGraph()">Clear</button>
+        </div>
+        <div class="sideNote">Headers: Name, Skills, Hobbies, Current Project, Mentor, Slack Activity, Current Customer, Previous Customers, Customers Worked For</div>
+      </details>
+
+      <div class="divider"></div>
+      <h2>Filters</h2>
+      <label>Search</label>
+      <input id="q" placeholder="e.g. \"python developer\" · Sketching · current customer Acme" />
+
+      <div class="row" style="margin-top:6px">
+        <label class="mini"><input type="checkbox" id="strictMode"> Exact skills only</label>
+        <label class="mini"><input type="checkbox" id="expandDomains" checked> Expand domain keywords</label>
+        <label class="mini"><input type="checkbox" id="wholeWord" checked> Whole-word for text</label>
+      </div>
+
+      <div class="row" style="margin-top:6px">
+        <label class="mini"><input type="checkbox" id="fSkills" checked> Skills</label>
+        <label class="mini"><input type="checkbox" id="fInterests" checked> Interests/Hobbies</label>
+        <label class="mini"><input type="checkbox" id="fProjects" checked> Projects</label>
+        <label class="mini"><input type="checkbox" id="fCustomers" checked> Customers</label>
+      </div>
+
+      <div class="row" style="margin-top:6px">
+        <label class="mini"><input type="radio" name="custScope" value="both" checked> Customers: Both</label>
+        <label class="mini"><input type="radio" name="custScope" value="current"> Current only</label>
+        <label class="mini"><input type="radio" name="custScope" value="previous"> Previous only</label>
+      </div>
+
+      <label style="margin-top:8px">Min score</label>
+      <input id="minScore" type="range" min="0" max="5" step="0.1" value="0" oninput="byId('minScoreVal').textContent=this.value">
+      <div class="mini">Threshold: <span id="minScoreVal">0</span></div>
+
+      <label style="margin-top:8px">Sort by</label>
+      <select id="sortBy">
+        <option value="score">Score (desc)</option>
+        <option value="name">Name (A→Z)</option>
+      </select>
+
+      <div class="divider"></div>
+      <div class="kpi">
+        <div><div class="mini">Employees (CSV)</div><div id="kpi-emp" class="pill">0</div></div>
+        <div><div class="mini">Employee nodes</div><div id="kpi-emp-all" class="pill">0</div></div>
+        <div><div class="mini">External mentors</div><div id="kpi-mentor-ext" class="pill">0</div></div>
+        <div><div class="mini">Skills</div><div id="kpi-skill" class="pill">0</div></div>
+        <div><div class="mini">Hobbies</div><div id="kpi-hobby" class="pill">0</div></div>
+        <div><div class="mini">Customers</div><div id="kpi-cust" class="pill">0</div></div>
+      </div>
+
+      <div class="divider"></div>
+      <h2>Quick chips</h2>
+      <div id="quickchips" class="chips"></div>
+    </section>
+
+    <!-- RIGHT: Results & Inspect -->
+    <section class="panel">
+      <h2>Results</h2>
+      <div class="row" style="margin-bottom:6px">
+        <button class="btn primary" onclick="runQuery()">Search</button>
+        <button class="btn" onclick="clearResults()">Clear</button>
+      </div>
+      <div class="chips" id="queryExplain"></div>
+      <div id="results" style="margin-top:8px"></div>
+
+      <div class="divider"></div>
+      <h2>Graph Inspect</h2>
+      <details>
+        <summary>Nodes</summary>
+        <table class="table small" id="nodesTable"></table>
+      </details>
+      <details style="margin-top:10px">
+        <summary>Edges</summary>
+        <table class="table small" id="edgesTable"></table>
+      </details>
+      <details style="margin-top:10px">
+        <summary>Raw Graph JSON</summary>
+        <pre class="mono small" id="graph-json"></pre>
+      </details>
+    </section>
+  </div>
+</div>
+
+<script>
+/*************************
+ * Utils & State
+ *************************/
+const byId = (id)=>document.getElementById(id);
+const uniq = (arr)=>[...new Set(arr)];
+const toSlug = (s)=> (s||'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim().replace(/\s+/g,'_');
+const splitList = (s)=> (s||'').split(/[,;]|\s\|\s/).map(x=>x.trim()).filter(Boolean);
+function escapeRegExp(s){ return (s||'').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+const Active = { source:'none', rows:0 };
+function setActive(source, rows){ Active.source=source; Active.rows=rows||0; byId('active').textContent = `${source} · ${rows} rows`; }
+
+/*************************
+ * Graph store (with mentor handling)
+ *************************/
+const Graph = {
+  nodes: [], edges: [],
+  index: { byKey: new Map(), byType: { Employee:[], Skill:[], Hobby:[], Project:[], Customer:[], Mentor:[] } },
+  csvEmployeeIds: new Set(), externalMentorCount: 0
+};
+function resetGraph(){ Graph.nodes=[]; Graph.edges=[]; Graph.index.byKey=new Map(); Graph.index.byType={Employee:[],Skill:[],Hobby:[],Project:[],Customer:[],Mentor:[]}; Graph.csvEmployeeIds=new Set(); Graph.externalMentorCount=0; refreshInspectors(); }
+function addNode(type,label){ if(!label) return null; const key=type+":"+toSlug(label); if(Graph.index.byKey.has(key)) return Graph.index.byKey.get(key); const node={ id:key, type, label:label.trim() }; Graph.nodes.push(node); Graph.index.byKey.set(key,node); (Graph.index.byType[type]||(Graph.index.byType[type]=[])).push(node); return node; }
+function addEdge(from,to,type,meta={}){ if(!from||!to) return; Graph.edges.push({ from: from.id||from, to: to.id||to, type, meta }); }
+
+/*************************
+ * CSV (simple)
+ *************************/
+function parseCSV(text){ const lines=(text||'').split(/\r?\n/).filter(l=>l.trim().length>0); if(!lines.length) return { headers:[], rows:[] }; const headers=lines[0].split(',').map(h=>h.trim()); const rows=lines.slice(1).map(line=>{ const cols=line.split(','); const row={}; headers.forEach((h,i)=> row[h]=(cols[i]||'').trim()); return row; }); return { headers, rows }; }
+
+/*************************
+ * Build graph from rows
+ *************************/
+function rowsToGraph(rows){
+  resetGraph();
+  rows.forEach(r=>{ const name=(r['Name']||'').trim(); if(name) Graph.csvEmployeeIds.add('Employee:'+toSlug(name)); });
+  rows.forEach(r=>{
+    const name=(r['Name']||'').trim(); if(!name) return; const emp=addNode('Employee', name);
+    splitList(r['Skills']).forEach(s=>{ const sk=addNode('Skill', s); addEdge(emp, sk, 'HAS_SKILL'); });
+    splitList(r['Hobbies']).forEach(h=>{ const hb=addNode('Hobby', h); addEdge(emp, hb, 'INTERESTED_IN', { source:'hobby' }); });
+    const proj=(r['Current Project']||'').trim(); if(proj){ const p=addNode('Project', proj); addEdge(emp, p, 'WORKED_ON'); }
+    const mentor=(r['Mentor']||'').trim(); if(mentor){ const mid='Employee:'+toSlug(mentor); if(Graph.csvEmployeeIds.has(mid)){ const m=addNode('Employee', mentor); addEdge(emp, m, 'CONNECTED_TO', { kind:'mentor' }); addEdge(m, emp, 'CONNECTED_TO', { kind:'mentee' }); } else { const m=addNode('Mentor', mentor); addEdge(emp, m, 'CONNECTED_TO', { kind:'mentor', external:true }); Graph.externalMentorCount++; } }
+    const curr=splitList(r['Current Customer']); const prev=splitList(r['Previous Customers']); const mixed=splitList(r['Customers Worked For']); let pairs=[]; if(curr.length||prev.length){ curr.forEach(c=>pairs.push({name:c,status:'current'})); prev.forEach(c=>pairs.push({name:c,status:'previous'})); } else if(mixed.length){ mixed.forEach((raw,i)=>{ let status=/\(current\)|\bcurrent\b/i.test(raw)?'current':(/\b(prev|previous|former)\b/i.test(raw)?'previous':'unknown'); if(status==='unknown' && i===0) status='current'; const nm=raw.replace(/\((current|previous|prev|former)\)/ig,'').trim(); if(nm) pairs.push({name:nm,status}); }); } pairs.forEach(({name,status})=>{ const cust=addNode('Customer',name); addEdge(emp, cust, 'WORKED_FOR', { status }); });
+  });
+  refreshInspectors();
+}
+
+/*************************
+ * Query Parsing & Scoring (precision controls)
+ *************************/
+const synonyms = { genai:["genai","generative ai","gen ai","llm","prompt","rag","openai","chatgpt"], design:["design","ui","ux","product design","visual design","figma"], data:["data","analytics","sql","python","pandas"], ml:["ml","machine learning","model","training","sklearn"] };
+function expandTerms(terms){ const out=new Set(); terms.forEach(t=>{ const key=Object.keys(synonyms).find(k=>synonyms[k].includes(t.toLowerCase())); if(key) synonyms[key].forEach(v=>out.add(v)); else out.add(t.toLowerCase()); }); return [...out]; }
+function parseQuery(q){ const lc=(q||'').toLowerCase(); const exact=[...lc.matchAll(/"([^\"]+)"/g)].map(m=>m[1].trim()).filter(Boolean); const stripped=lc.replace(/"[^\"]+"/g,' '); const rawTerms=stripped.split(/\b(?:and|\+|,|\||\s)\b/).map(x=>x.trim()).filter(x=>x.length>2); const wantsLearning=/\b(learn|learning|curious|upskilling|exploring)\b/.test(lc); const wantsCurrent=/\b(current\s+customer|present|ongoing)\b/.test(lc); const wantsPrevious=/\b(previous|former|past|ex-?)\b/.test(lc); let domainTerms=[]; if(/\b(genai|generative\s+ai|llm|rag|chatgpt|openai)\b/.test(lc)) domainTerms.push('genai'); if(/\bdesign\b|\bui\b|\bux\b|\bfigma\b/.test(lc)) domainTerms.push('design'); if(/\bdata\b/.test(lc)) domainTerms.push('data'); if(/\bml\b|\bmachine\s+learning\b/.test(lc)) domainTerms.push('ml'); const doExpand = byId('expandDomains')?.checked; const strict = byId('strictMode')?.checked; const expanded = doExpand && !strict ? expandTerms(domainTerms) : []; const expandedTerms=uniq([ ...exact, ...rawTerms, ...expanded ]); return { wantsLearning,wantsCurrent,wantsPrevious, expandedTerms, exact, rawTerms } }
+
+function scoreEmployee(emp, query){
+  const prefs = {
+    includeSkills: byId('fSkills')?.checked,
+    includeInterests: byId('fInterests')?.checked,
+    includeProjects: byId('fProjects')?.checked,
+    includeCustomers: byId('fCustomers')?.checked,
+    wholeWord: byId('wholeWord')?.checked,
+    custScope: (document.querySelector('input[name="custScope"]:checked')||{}).value||'both'
+  };
+  let score=0, matches=[]; const edgesFrom=Graph.edges.filter(e=>e.from===emp.id); const has=(type,p)=>edgesFrom.filter(e=>e.type===type && p(e));
+  query.expandedTerms.forEach(t=>{
+    const slug=toSlug(t);
+    const wordRE = new RegExp(prefs.wholeWord? `\\b${escapeRegExp(t)}\\b` : escapeRegExp(t), 'i');
+
+    if(prefs.includeSkills){ if(has('HAS_SKILL', e=> e.to.endsWith(slug)).length){ score+=2; matches.push(`skill:${t}`); } }
+
+    if(prefs.includeInterests){ const interestHits = has('INTERESTED_IN', e=> e.to.endsWith(slug)); if(interestHits.length){ score+=1.2; if(query.wantsLearning) score+=0.5; interestHits.forEach(e=>{ const node=Graph.index.byKey.get(e.to); matches.push(`${node?.type==='Hobby'?'hobby':'interest'}:${t}`); }); } }
+
+    if(prefs.includeProjects){ if(has('WORKED_ON', e=> wordRE.test((Graph.index.byKey.get(e.to)?.label)||'' )).length){ score+=1; matches.push(`project:${t}`); } }
+
+    if(prefs.includeCustomers){ const custHits = has('WORKED_FOR', e=>{
+      if(!wordRE.test((Graph.index.byKey.get(e.to)?.label)||'')) return false;
+      const st=e.meta?.status||'unknown'; if(prefs.custScope==='current' && st!=='current') return false; if(prefs.custScope==='previous' && st!=='previous') return false; return true; }); if(custHits.length){ custHits.forEach(e=>{ const tgt=Graph.index.byKey.get(e.to); const st=e.meta?.status||'unknown'; let add=1.4; if(query.wantsCurrent && st==='current') add+=0.6; if(query.wantsPrevious && st==='previous') add+=0.6; score+=add; matches.push(`customer${st!=='unknown'?`(${st})`:''}:${tgt.label}`); }); } }
+  });
+  return { score, matches };
+}
+
+/*************************
+ * Search run + render
+ *************************/
+function runQuery(){ const q=byId('q').value; const parsed=parseQuery(q); const rows=Graph.index.byType.Employee.map(emp=>{ const s=scoreEmployee(emp, parsed); return { name:emp.label, score:s.score, matches:s.matches, id:emp.id }; }).filter(r=>r.score>0).sort((a,b)=>{ const sort=byId('sortBy').value; if(sort==='name') return a.name.localeCompare(b.name); return b.score-a.score; });
+  const minScore=parseFloat(byId('minScore').value||'0'); const filtered = rows.filter(r=> r.score>=minScore ); explainQuery(parsed); renderResults(filtered, parsed); }
+
+function explainQuery(parsed){ const chips = []; if(byId('strictMode').checked) chips.push('<span class="chip">mode: exact</span>'); if(byId('expandDomains').checked && !byId('strictMode').checked) chips.push('<span class="chip">domain expansion</span>'); if(byId('wholeWord').checked) chips.push('<span class="chip">whole-word</span>'); const scope=(document.querySelector('input[name="custScope"]:checked')||{}).value||'both'; chips.push(`<span class="chip">customers: ${scope}</span>`); parsed.expandedTerms.forEach(t=> chips.push(`<span class="chip">term: ${t}</span>`)); byId('queryExplain').innerHTML = chips.join(''); }
+
+function renderResults(rows, parsed){ const root=byId('results'); if(!rows.length){ root.innerHTML='<p class="hint">No matches. Tweak filters or lower the score threshold.</p>'; return; } const maxScore=Math.max(...rows.map(r=>r.score)); const highlights = new Set(parsed.expandedTerms.map(t=>t.toLowerCase())); root.innerHTML = rows.map(r=>{ const pct=Math.max(6, Math.round((r.score/maxScore)*100)); const chips=r.matches.map(m=>`<span class=\"chip\">${m}</span>`).join(' '); const detail = renderDetail(r.id, highlights); return `<div class="panel" style="padding:12px;margin-bottom:10px"> <div class=row style="justify-content:space-between;align-items:center"> <div><b>${r.name}</b></div> <div class=score>${r.score.toFixed(1)}</div> </div> <div class=meter style="margin:6px 0 8px"><b style="width:${pct}%"></b></div> <div>${chips}</div> <details style="margin-top:8px"><summary>View profile</summary>${detail}</details> </div>`; }).join(''); }
+
+function renderDetail(empId, highlights){ const edges=Graph.edges.filter(e=>e.from===empId); const get=(type)=> edges.filter(e=>e.type===type).map(e=> Graph.index.byKey.get(e.to) ); const skills=get('HAS_SKILL').map(n=> n.label); const hobbies=edges.filter(e=>e.type==='INTERESTED_IN').map(e=> Graph.index.byKey.get(e.to) ).map(n=> `${n.type==='Hobby'?'Hobby':'Interest'}: ${n.label}`); const projs=get('WORKED_ON').map(n=> n.label); const custs=edges.filter(e=>e.type==='WORKED_FOR').map(e=>{ const n=Graph.index.byKey.get(e.to); return `${n.label} <span class="pill">${e.meta?.status||'unknown'}</span>`; }); function hl(text){ let out=text; highlights.forEach(t=>{ if(!t) return; const re=new RegExp(`(\b${escapeRegExp(t)}\b)`, 'ig'); out=out.replace(re,'<mark>$1</mark>'); }); return out; } return `<div class=mini> <div><b>Skills:</b> ${skills.length? skills.map(hl).join(', '): '<span class=pill>—</span>'}</div> <div><b>Interests/Hobbies:</b> ${hobbies.length? hobbies.map(hl).join(', '): '<span class=pill>—</span>'}</div> <div><b>Projects:</b> ${projs.length? projs.map(hl).join(', '): '<span class=pill>—</span>'}</div> <div><b>Customers:</b> ${custs.length? custs.map(hl).join(', '): '<span class=pill>—</span>'}</div> </div>`; }
+
+/*************************
+ * Inspectors
+ *************************/
+function refreshInspectors(){ byId('kpi-emp').textContent = Graph.csvEmployeeIds.size; byId('kpi-emp-all').textContent = Graph.index.byType.Employee.length; byId('kpi-mentor-ext').textContent = Graph.externalMentorCount; byId('kpi-skill').textContent = Graph.index.byType.Skill.length; byId('kpi-hobby').textContent = Graph.index.byType.Hobby.length; byId('kpi-cust').textContent = Graph.index.byType.Customer.length; const headsN='<tr><th>Type</th><th>Label</th><th>ID</th></tr>'; const rowsN=Graph.nodes.map(n=>`<tr><td>${n.type}</td><td>${n.label}</td><td class=\"mono mini\">${n.id}</td></tr>`).join(''); byId('nodesTable').innerHTML=headsN+rowsN; const headsE='<tr><th>From</th><th>Rel</th><th>To</th><th>Meta</th></tr>'; const rowsE=Graph.edges.map(e=>{ const a=Graph.index.byKey.get(e.from)||Graph.nodes.find(n=>n.id===e.from); const b=Graph.index.byKey.get(e.to)||Graph.nodes.find(n=>n.id===e.to); return `<tr><td>${a?.label} <span class=pill>${a?.type}</span></td><td>${e.type}</td><td>${b?.label} <span class=pill>${b?.type}</span></td><td class=\"mono mini\">${JSON.stringify(e.meta||{})}</td></tr>` }).join(''); byId('edgesTable').innerHTML=headsE+rowsE; byId('graph-json').textContent=JSON.stringify({nodes:Graph.nodes,edges:Graph.edges},null,2); }
+
+/*************************
+ * Loaders
+ *************************/
+async function loadFromSheet(){ const url=byId('sheetUrl').value.trim(); if(!url){ alert('Paste a published CSV URL first.'); return; } try{ const res=await fetch(url); const txt=await res.text(); byId('csv').value=txt; const { rows }=parseCSV(txt); rowsToGraph(rows); setActive('URL', rows.length); } catch(e){ alert('Failed to fetch CSV. Ensure published CSV link.'); } }
+function loadFromFile(){ const f=byId('csvFile').files?.[0]; if(!f){ alert('Choose a .csv file first'); return; } const reader=new FileReader(); reader.onload=(e)=>{ const txt=e.target.result; byId('csv').value=txt; const { rows }=parseCSV(txt); rowsToGraph(rows); setActive(`file:${f.name}`, rows.length); }; reader.readAsText(f); }
+function buildFromPreview(){ const txt=byId('csv').value; const { rows }=parseCSV(txt); rowsToGraph(rows); setActive('preview', rows.length); }
+function clearGraph(){ resetGraph(); setActive('none', 0); byId('results').innerHTML=''; byId('queryExplain').innerHTML=''; }
+function useSample(){ const sample = `Name,Skills,Hobbies,Current Project,Mentor,Slack Activity,Current Customer,Previous Customers\n`+
+`Ari Banerjee,GenAI; Python; RAG; UX design,Sketching; Hiking,AI Sales Assistant,Dee Patel,Reading about prompt engineering and exploring RAG techniques,Acme Telecom,Contoso Bank; Globex Media\n`+
+`Dee Patel,Product design; Figma; UX,Photography; Yoga,Website Refresh,,Curious about GenAI use-cases in design reviews,Contoso Bank,Innotech Retail\n`+
+`Sana Iyer,SQL; Analytics; Data Viz; Python,Gardening; Badminton,Customer 360 Dashboard,Ari Banerjee,Learning LLM basics and trying out ChatGPT for data cleaning,Globex Media,Acme Telecom\n`+
+`Vikram Rao,Backend; APIs; Node.js; Security,Cycling; Chess,Access Control Service,Sana Iyer,Exploring vector databases and RAG systems for internal docs,Innotech Retail,Contoso Bank; Northwind Foods\n`+
+`Meera Krishnan,Content; Research; UX Writing,Reading; Painting,Onboarding Microsite,Dee Patel,Interested in UI microcopy for GenAI features,Northwind Foods,Globex Media`;
+  byId('csv').value=sample; const { rows }=parseCSV(sample); rowsToGraph(rows); setActive('sample', rows.length); }
+
+/*************************
+ * Quick Chips
+ *************************/
+const quick = [ 'Python', 'Sketching', 'GenAI', 'design', 'data', 'ml', 'current customer Acme', 'previous customer Contoso', 'RAG', 'Figma' ];
+function renderQuickChips(){ byId('quickchips').innerHTML = quick.map(t=>`<span class=chip data-v="${t}">${t}</span>`).join(''); document.querySelectorAll('#quickchips .chip').forEach(el=> el.addEventListener('click', ()=>{ const q=byId('q'); const val=q.value.trim(); q.value = val? val + ' ' + el.dataset.v : el.dataset.v; runQuery(); }) ); }
+
+/*************************
+ * Init
+ *************************/
+resetGraph(); renderQuickChips();
+byId('q').addEventListener('keydown', e=>{ if(e.key==='Enter') runQuery(); });
+</script>
+</body>
+</html>
